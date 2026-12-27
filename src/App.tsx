@@ -6,7 +6,10 @@
 import {useEffect, useRef} from 'react';
 import {RotateCw} from 'lucide-react';
 import {OzbekistonDriveEngine} from './game/engine';
+import {apiRequest} from './services/api';
+import {mpClient} from './services/multiplayer';
 import {UI_COPY} from './shared/constants/design';
+import type {UserProfile} from './shared/types/game';
 import {useGameStore} from './store/useGameStore';
 import {ToastStack} from './ui/components';
 import {GameHUD} from './ui/hud/GameHUD';
@@ -46,6 +49,21 @@ export default function App() {
     if (!container) return;
     const engine = new OzbekistonDriveEngine(container);
     engineRef.current = engine;
+
+    // Auto-restore active session via HttpOnly cookie
+    apiRequest<{user: UserProfile}>('/api/me')
+      .then((res) => {
+        if (res.user) {
+          const st = useGameStore.getState();
+          st.setUser(res.user);
+          mpClient.connect();
+          if (st.screen === 'auth') st.setScreen('menu');
+        }
+      })
+      .catch(() => {
+        // Guest session remains active
+      });
+
     return () => {
       engine.dispose();
       engineRef.current = null;

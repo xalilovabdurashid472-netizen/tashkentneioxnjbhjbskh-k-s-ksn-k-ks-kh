@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {REGIONS_CATALOG} from '../shared/constants/catalog';
+import {REGIONS_CATALOG, VEHICLE_CATALOG} from '../shared/constants/catalog';
 import type {
   GraphicsQuality,
   MobileInputState,
@@ -180,6 +180,12 @@ export class OzbekistonDriveEngine {
   private rain!: RainSystem;
   private beacon!: ReturnType<typeof createWaypointBeacon>;
   private remoteRigs = new Map<string, CarRig>();
+  private remoteSpecIds = new Map<string, string>();
+  private lastStateSyncAt = 0;
+  private lastSyncedCarId = '';
+  private lastSyncedFuel = -1;
+  private lastSyncedDamage = -1;
+  private pickupSubmitting = false;
 
   private isOnFoot = false;
   private charX = 0;
@@ -659,6 +665,7 @@ export class OzbekistonDriveEngine {
     for (const m of this.district.windowEmissiveMaterials) m.emissiveIntensity = p.windows;
 
     this.rain.setMode(weather === 'rain' ? 'rain' : weather === 'snow' ? 'snow' : 'off');
+    this.district.setWetness(weather === 'rain' ? 1 : weather === 'snow' ? 0.45 : 0);
     this.lastTimeOfDay = time;
     this.lastWeather = weather;
     this.lastRegionId = regionId;
@@ -688,26 +695,38 @@ export class OzbekistonDriveEngine {
       if (!activeIds.has(id)) {
         this.scene.remove(rig.root);
         this.remoteRigs.delete(id);
+        this.remoteSpecIds.delete(id);
       }
     }
 
     const lerpA = 1 - Math.exp(-8 * dt);
     for (const p of remoteList) {
+      const targetSpecId = p.specId || 'zarafshon-s4';
+      const existingSpecId = this.remoteSpecIds.get(p.id);
       let rig = this.remoteRigs.get(p.id);
-      if (!rig) {
-        const spec = useGameStore.getState().getActiveVehicleSpec();
-        rig = buildVehicleBySpec({...spec, bodyColor: p.color}, this.textures, this.isSoftwareGl, false);
+
+      if (!rig || existingSpecId !== targetSpecId) {
+        if (rig) this.scene.remove(rig.root);
+        const baseSpec = VEHICLE_CATALOG.find((v) => v.id === targetSpecId) || VEHICLE_CATALOG[0];
+        rig = buildVehicleBySpec({...baseSpec, bodyColor: p.color}, this.textures, this.isSoftwareGl, false);
         rig.root.position.set(p.x, 0, p.z);
         rig.root.rotation.y = p.heading;
         this.scene.add(rig.root);
         this.remoteRigs.set(p.id, rig);
+        this.remoteSpecIds.set(p.id, targetSpecId);
       } else {
         rig.root.position.x += (p.x - rig.root.position.x) * lerpA;
         rig.root.position.z += (p.z - rig.root.position.z) * lerpA;
         rig.root.rotation.y = p.heading;
-        rig.setAppearance(p.color, 'standard');
-        rig.setLights(true, false, false, false);
       }
+
+      rig.setAppearance(p.color, p.rimStyle || 'standard');
+      rig.setTuning?.({
+        spoiler: p.spoilerStyle || 'none',
+        lowered: p.lowered || 0,
+        turbo: Boolean(p.turboInstalled),
+      });
+      rig.setLights(true, false, false, false);
     }
   }
 
@@ -771,9 +790,24 @@ export class OzbekistonDriveEngine {
       const dist = Math.hypot(this.carState.x - tx, this.carState.z - tz);
       if (dist < 8.5 && this.carState.speedKmh < 45) {
         if (job.stage === 'to_pickup') {
-          this.audio.playClick(true);
-          store.setActiveJob({...job, stage: 'to_dropoff'});
-          store.pushToast(`Yo‘lovchi/yuk olindi! Manzil: ${job.dropoffLabel}`, 'info', 3000);
+          if (!this.pickupSubmitting) {
+            this.pickupSubmitting = true;
+            this.audio.playClick(true);
+            store.setActiveJob({...job, stage: 'to_dropoff'});
+            store.pushToast(`Yo‘lovchi/yuk olindi! Manzil: ${job.dropoffLabel}`, 'info', 3000);
+            if (store.user) {
+              apiRequest('/api/jobs/pickup', {
+                method: 'POST',
+                body: JSON.stringify({jobId: job.id}),
+              })
+                .catch(() => undefined)
+                .finally(() => {
+                  this.pickupSubmitting = false;
+                });
+            } else {
+              this.pickupSubmitting = false;
+            }
+          }
         } else if (!this.jobSubmitting) {
           this.jobSubmitting = true;
           apiRequest<{user: ReturnType<typeof useGameStore.getState>['user']; rewardUzs: number}>(
@@ -845,9 +879,23 @@ export class OzbekistonDriveEngine {
       this.lastPaintKey = '';
     }
 
-    const paintKey = `${activeSpec.bodyColor}:${ownedCar?.rimStyle || 'standard'}`;
+    // Restore saved fuel/damage when switching active owned vehicle
+    if (ownedCar && ownedCar.instanceId !== this.lastSyncedCarId) {
+      this.lastSyncedCarId = ownedCar.instanceId;
+      this.carState.fuel = Math.max(0, Math.min(100, ownedCar.fuel));
+      this.carState.damage = Math.max(0, Math.min(100, ownedCar.damage));
+      this.lastSyncedFuel = Math.round(this.carState.fuel);
+      this.lastSyncedDamage = Math.round(this.carState.damage);
+    }
+
+    const paintKey = `${activeSpec.bodyColor}:${ownedCar?.rimStyle || 'standard'}:${ownedCar?.spoilerStyle || 'none'}:${ownedCar?.lowered || 0}:${ownedCar?.turboInstalled ? 1 : 0}`;
     if (paintKey !== this.lastPaintKey) {
       this.carRig.setAppearance(activeSpec.bodyColor, ownedCar?.rimStyle || 'standard');
+      this.carRig.setTuning?.({
+        spoiler: ownedCar?.spoilerStyle || (activeSpec.category === 'sport' ? 'gt' : activeSpec.category === 'daily' || activeSpec.category === 'electric' ? 'lip' : 'none'),
+        lowered: ownedCar?.lowered || 0,
+        turbo: Boolean(ownedCar?.turboInstalled),
+      });
       this.lastPaintKey = paintKey;
     }
 
@@ -1039,7 +1087,29 @@ export class OzbekistonDriveEngine {
         this.isOnFoot ? 0 : this.carState.speedKmh,
         activeSpec.bodyColor,
         activeRegionId,
+        {
+          specId: activeSpec.id,
+          rimStyle: ownedCar?.rimStyle || 'standard',
+          spoilerStyle: ownedCar?.spoilerStyle || 'none',
+          lowered: ownedCar?.lowered || 0,
+          turboInstalled: Boolean(ownedCar?.turboInstalled),
+        },
       );
+
+      // Persist fuel & damage periodically to server when logged in
+      if (store.user && ownedCar && this.elapsed - this.lastStateSyncAt > 15) {
+        const curFuel = Math.round(this.carState.fuel);
+        const curDmg = Math.round(this.carState.damage);
+        if (Math.abs(curFuel - this.lastSyncedFuel) >= 2 || Math.abs(curDmg - this.lastSyncedDamage) >= 2) {
+          this.lastStateSyncAt = this.elapsed;
+          this.lastSyncedFuel = curFuel;
+          this.lastSyncedDamage = curDmg;
+          apiRequest('/api/vehicles/state', {
+            method: 'POST',
+            body: JSON.stringify({instanceId: ownedCar.instanceId, fuel: curFuel, damage: curDmg}),
+          }).catch(() => undefined);
+        }
+      }
     }
 
     if (this.isOnFoot && screen === 'playing') {

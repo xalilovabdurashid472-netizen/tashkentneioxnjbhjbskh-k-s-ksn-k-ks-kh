@@ -29,6 +29,11 @@ export class MultiplayerClient {
         heading: store.telemetry.heading,
         color: activeCar?.color || activeSpec.bodyColor || '#1FC7B6',
         vehicleName: activeSpec.name || 'Zarafshon S4',
+        specId: activeSpec.id,
+        rimStyle: activeCar?.rimStyle || 'standard',
+        spoilerStyle: activeCar?.spoilerStyle || 'none',
+        lowered: activeCar?.lowered || 0,
+        turboInstalled: Boolean(activeCar?.turboInstalled),
       }),
     );
   }
@@ -84,12 +89,26 @@ export class MultiplayerClient {
     };
   }
 
-  public sendMove(x: number, z: number, heading: number, speedKmh: number, color: string, regionId: string): void {
+  public sendMove(
+    x: number,
+    z: number,
+    heading: number,
+    speedKmh: number,
+    color: string,
+    regionId: string,
+    appearance?: {
+      specId: string;
+      rimStyle: 'standard' | 'sport' | 'gold';
+      spoilerStyle: 'none' | 'lip' | 'gt';
+      lowered: number;
+      turboInstalled: boolean;
+    },
+  ): void {
     const now = performance.now();
     if (now - this.lastEmitMs < 110) return;
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     this.lastEmitMs = now;
-    this.ws.send(JSON.stringify({type: 'move', x, z, heading, speedKmh, color, regionId}));
+    this.ws.send(JSON.stringify({type: 'move', x, z, heading, speedKmh, color, regionId, ...appearance}));
   }
 
   public sendChat(text: string): void {

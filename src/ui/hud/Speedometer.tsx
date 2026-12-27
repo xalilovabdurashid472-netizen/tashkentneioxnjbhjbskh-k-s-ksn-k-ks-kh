@@ -49,20 +49,48 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
     );
   }
 
+  const arcRadius = 38;
+  const arcCirc = 2 * Math.PI * arcRadius;
+  const arcLen = arcCirc * 0.72;
+  const arcDash = arcLen * rpmRatio;
+  const rpmStroke = rpmRatio > 0.86 ? '#FF6B6B' : rpmRatio > 0.65 ? '#E9B44C' : '#1FC7B6';
+
   return (
-    <div className="w-[248px] p-4 rounded-[16px] uz-surface-hud flex flex-col gap-3">
-      {/* Main Speed + Gear Row */}
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <div className="uz-display uz-tabular text-[40px] font-bold text-[#F4F1E8] leading-none">
-            {t.speedKmh}
-          </div>
-          <div className="mt-1 text-[12px] font-medium text-[#9AA8BD]">
-            {copy.kmh} · {Math.round(t.rpm)} RPM
+    <div className="w-[252px] p-4 rounded-[18px] uz-surface-hud flex flex-col gap-3">
+      {/* Main Radial RPM Gauge + Speed + Gear Row */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="relative w-[92px] h-[92px] shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 96 96" className="w-full h-full -rotate-[220deg]" aria-hidden="true">
+            <circle
+              cx="48"
+              cy="48"
+              r={arcRadius}
+              fill="none"
+              stroke="rgba(244,241,232,0.12)"
+              strokeWidth="7"
+              strokeDasharray={`${arcLen} ${arcCirc}`}
+              strokeLinecap="round"
+            />
+            <circle
+              cx="48"
+              cy="48"
+              r={arcRadius}
+              fill="none"
+              stroke={rpmStroke}
+              strokeWidth="7"
+              strokeDasharray={`${arcDash} ${arcCirc}`}
+              strokeLinecap="round"
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="uz-display uz-tabular text-[30px] font-bold text-[#F4F1E8] leading-none">
+              {t.speedKmh}
+            </span>
+            <span className="mt-0.5 text-[10px] font-semibold text-[#9AA8BD]">{copy.kmh}</span>
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-end gap-1.5 flex-1">
           <div className="flex items-center gap-1">
             {settings.transmission === 'manual' && onShiftDown && (
               <button
@@ -73,7 +101,7 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
                 -
               </button>
             )}
-            <div className="w-11 h-11 rounded-[10px] bg-[#0B1220] border border-[#1FC7B6]/45 flex items-center justify-center uz-display uz-tabular text-[22px] font-bold text-[#1FC7B6]">
+            <div className="w-11 h-11 rounded-[12px] bg-[#0B1220] border border-[#1FC7B6]/45 flex items-center justify-center uz-display uz-tabular text-[22px] font-bold text-[#1FC7B6]">
               {gearLabel}
             </div>
             {settings.transmission === 'manual' && onShiftUp && (
@@ -86,19 +114,14 @@ export const Speedometer: React.FC<SpeedometerProps> = ({
               </button>
             )}
           </div>
-          <span className="text-[11px] text-[#9AA8BD] font-semibold">
+          <div className="text-[11px] font-semibold text-[#F4F1E8]/85 uz-tabular">
+            {Math.round(t.rpm)} RPM
+          </div>
+          <span className="text-[10px] text-[#9AA8BD] font-semibold">
             {settings.transmission === 'auto' ? copy.transmissionAuto : copy.transmissionManual}
           </span>
         </div>
       </div>
-
-      {/* RPM bar with redline color warning */}
-      <ProgressBar
-        value={rpmRatio * 100}
-        color={rpmRatio > 0.86 ? 'danger' : rpmRatio > 0.65 ? 'gold' : 'turquoise'}
-        height="sm"
-        label="RPM"
-      />
 
       {/* Fuel & Nitro horizontal bars */}
       <div className="grid grid-cols-2 gap-3">

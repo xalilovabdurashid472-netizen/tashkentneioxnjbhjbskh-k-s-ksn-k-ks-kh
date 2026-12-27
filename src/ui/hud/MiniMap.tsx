@@ -28,6 +28,10 @@ const MAP_BUILDINGS: Array<[number, number, number, number]> = [
   [-160, 60, 30, 34],
   [-160, 158, 36, 28],
   [-58, 156, 34, 24],
+  [-74, -148, 28, 28],
+  [64, -146, 22, 16],
+  [-138, 146, 20, 20],
+  [-108, 146, 18, 18],
 ];
 
 export const MiniMap: React.FC<MiniMapProps> = ({size = 156, className = ''}) => {

@@ -157,6 +157,52 @@ export const GarageModal: React.FC = () => {
               </div>
             </div>
 
+            {/* Spoiler & Suspension Stance (live visual 3D change!) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div className="text-[13px] font-semibold text-[#F4F1E8] mb-2">
+                  Spoyler ({TUNING_PRICES.spoiler.toLocaleString('uz-UZ')} so‘m)
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    {id: 'none', label: 'Yo‘q'},
+                    {id: 'lip', label: 'Lip'},
+                    {id: 'gt', label: 'GT Qanot'},
+                  ] as const).map((sp) => (
+                    <Button
+                      key={sp.id}
+                      size="sm"
+                      disabled={busy}
+                      variant={(activeCar?.spoilerStyle || 'none') === sp.id ? 'primary' : 'secondary'}
+                      onClick={() => runAction({action: 'spoiler', spoilerStyle: sp.id}, 'Spoyler yangilandi!')}>
+                      {sp.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="text-[13px] font-semibold text-[#F4F1E8] mb-2">
+                  Pastga tushirish ({TUNING_PRICES.suspension.toLocaleString('uz-UZ')} so‘m)
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    {lvl: 0, label: 'Standart'},
+                    {lvl: 1, label: 'Sport -1'},
+                    {lvl: 2, label: 'Stance -2'},
+                  ] as const).map((st) => (
+                    <Button
+                      key={st.lvl}
+                      size="sm"
+                      disabled={busy}
+                      variant={(activeCar?.lowered || 0) === st.lvl ? 'primary' : 'secondary'}
+                      onClick={() => runAction({action: 'suspension', lowered: st.lvl}, 'Balandlik sozlandi!')}>
+                      {st.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             {/* Upgrades & Service */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <Button

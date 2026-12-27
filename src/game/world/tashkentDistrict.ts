@@ -9,6 +9,11 @@ import type {ProceduralTextureSet} from '../textures';
 import {
   addApartmentBalconies,
   addStorefront,
+  buildBillboard,
+  buildBusStop,
+  buildChorsuBazaar,
+  buildMetroStation,
+  buildMosque,
   buildRegionalMonuments,
   buildStreetFurniture,
   buildUzbekCourtyardHouse,
@@ -48,6 +53,7 @@ export interface DistrictBuildResult {
   updatePedestrians: (dt: number, enabled: boolean) => void;
   updateTrafficLights: (elapsed: number) => void;
   setRegionArchitecture: (regionId: string) => void;
+  setWetness: (wet01: number) => void;
   dispose: () => void;
 }
 
@@ -310,6 +316,7 @@ export function buildTashkentDistrict(
 
   // 2. Road Network + Tiled Dark Asphalt + Raised Curbs + Grass Verges + Edge/Center Markings
   const extraTex: THREE.Texture[] = [];
+  const roadMaterials: THREE.MeshStandardMaterial[] = [asphaltMat];
   for (const r of WORLD_ROADS) {
     const isNS = r.orientation === 'ns';
     const w = isNS ? r.width : r.length;
@@ -330,6 +337,7 @@ export function buildTashkentDistrict(
       roughness: 0.88,
       metalness: 0.04,
     });
+    roadMaterials.push(segMat);
 
     const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), segMat);
     roadMesh.rotation.x = -Math.PI / 2;
@@ -687,10 +695,44 @@ export function buildTashkentDistrict(
     const isSam = regionId === 'samarqand';
     const isBux = regionId === 'buxoro' || regionId === 'navoiy';
     const isXiva = regionId === 'xorazm' || regionId === 'qoraqalpogiston';
+    const isDesert = isBux || isXiva || regionId === 'surxondaryo';
+    const isAlpine = regionId === 'toshkent-vil' || regionId === 'jizzax' || regionId === 'namangan' || regionId === 'fargona';
+
     tashkentPalace.visible = !isSam && !isBux && !isXiva;
     regMonuments.samarqand.visible = isSam;
     regMonuments.buxoro.visible = isBux;
     regMonuments.xiva.visible = isXiva;
+
+    // Distinct atmospheric ground/foliage/mountain color palette across all 14 regions
+    if (isDesert) {
+      grassMat.color.setHex(0xc9b083);
+      mountainMat.color.setHex(0x8e7255);
+      mountainDarkMat.color.setHex(0x6e563f);
+    } else if (isAlpine) {
+      grassMat.color.setHex(0x7ca678);
+      mountainMat.color.setHex(0x3a565e);
+      mountainDarkMat.color.setHex(0x273f47);
+    } else if (isSam) {
+      grassMat.color.setHex(0x9ab390);
+      mountainMat.color.setHex(0x465b73);
+      mountainDarkMat.color.setHex(0x304157);
+    } else {
+      grassMat.color.setHex(0xffffff);
+      mountainMat.color.setHex(0x3b4d63);
+      mountainDarkMat.color.setHex(0x2c3c50);
+    }
+  };
+
+  const setWetness = (wet01: number) => {
+    const w = Math.max(0, Math.min(1, wet01));
+    const targetRough = 0.88 - w * 0.68; // 0.88 dry -> 0.20 glossy wet tarmac
+    const targetMetal = 0.04 + w * 0.26;
+    const tint = 1 - w * 0.28;
+    for (const mat of roadMaterials) {
+      mat.roughness = targetRough;
+      mat.metalness = targetMetal;
+      mat.color.setRGB(tint, tint, tint * (1 + w * 0.06));
+    }
   };
 
   // Modern Business Tower (SE, pushed cleanly back from avenue)
@@ -812,6 +854,32 @@ export function buildTashkentDistrict(
   const svcSign = new THREE.Mesh(new THREE.BoxGeometry(20, 1.8, 0.6), turquoiseMat);
   svcSign.position.set(56, 9.2, 144.8);
   group.add(svcSign);
+
+  // Authentic Iconic Tashkent Landmarks: Chorsu Bazaar Dome, Mosque, Metro Entrance, Toshkent City Twin Towers
+  const chorsu = buildChorsuBazaar(-74, -148, stoneCream, turquoiseMat, goldMat, woodMat);
+  group.add(chorsu);
+  colliders.push({id: 'landmark-chorsu', kind: 'circle', x: -74, z: -148, radius: 14.5, height: 20});
+
+  const mosque = buildMosque(64, -146, stoneCream, turquoiseMat, girihMat, goldMat);
+  group.add(mosque);
+  colliders.push({id: 'landmark-mosque', kind: 'box', x: 64, z: -146, halfW: 11, halfD: 7.5, height: 18});
+
+  const metro = buildMetroStation(-34, -36, Math.PI / 4, stoneDark, turquoiseMat, goldMat);
+  group.add(metro);
+
+  // Toshkent City sleek twin skyscrapers
+  addSculptedBuilding('tashkent-city-west', -138, 146, 20, 56, 20, modernGlassMat, 'stepped');
+  addSculptedBuilding('tashkent-city-east', -108, 146, 18, 66, 18, modernGlassMat, 'curved');
+
+  // Glass bus stops & billboards with authentic Uzbek district signage
+  group.add(buildBusStop(-15.5, 68, Math.PI / 2, lampPostMat, woodMat, 'BEKAT · CHILONZOR'));
+  group.add(buildBusStop(15.5, -68, -Math.PI / 2, lampPostMat, woodMat, 'BEKAT · YUNUSOBOD'));
+  group.add(buildBusStop(-68, -15.5, 0, lampPostMat, woodMat, 'BEKAT · CHORSU'));
+  group.add(buildBusStop(68, 15.5, Math.PI, lampPostMat, woodMat, 'BEKAT · TOSHKENT CITY'));
+
+  group.add(buildBillboard(-24, 96, Math.PI / 6, 'O‘ZBEKISTON DRIVE', 'TOSHKENT · SAMARQAND · BUXORO', '#0B1220', '#1FC7B6', lampPostMat));
+  group.add(buildBillboard(24, -96, -Math.PI / 6, 'TOSHKENT CITY', 'ZAMONAVIY POYTAXT', '#132844', '#E9B44C', lampPostMat));
+  group.add(buildBillboard(96, 24, -Math.PI / 2, 'CHORSU BOZORI', 'IPAK YO‘LI MARKAZI', '#1D333B', '#E9B44C', lampPostMat));
 
   // Surrounding Sculpted City Skyline Blocks (pushed well back with varied authentic colors)
   const blocks: Array<[string, number, number, number, number, number, 'trav' | 'terra' | 'sage' | 'glass' | 'hotel', 'stepped' | 'curved' | 'dome']> = [
@@ -1081,6 +1149,7 @@ export function buildTashkentDistrict(
     updatePedestrians,
     updateTrafficLights,
     setRegionArchitecture,
+    setWetness,
     dispose: () => {
       for (const t of extraTex) t.dispose();
       group.traverse((obj) => {

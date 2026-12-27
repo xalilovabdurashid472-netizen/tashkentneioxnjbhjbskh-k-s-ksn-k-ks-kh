@@ -181,22 +181,34 @@ export function createTrafficAndPoliceSystem(
       system.blips = [];
       if (system.hitCooldown > 0) system.hitCooldown -= dt;
 
-      // Update AI Traffic Cars
+      // Update AI Traffic Cars (smart spacing for player + other traffic cars ahead!)
       for (const t of traffic) {
         t.rig.root.visible = trafficEnabled;
         if (!trafficEnabled) continue;
 
         const distToPlayer = Math.hypot(t.x - playerX, t.z - playerZ);
-        // Brake smoothly if player is right ahead
         const forwardX = -Math.sin(t.heading);
         const forwardZ = -Math.cos(t.heading);
         const toPx = playerX - t.x;
         const toPz = playerZ - t.z;
         const aheadDot = toPx * forwardX + toPz * forwardZ;
-        const blocking = distToPlayer < 13 && aheadDot > 0.5 && Math.abs(toPx * forwardZ - toPz * forwardX) < 3.6;
+        let blocking = distToPlayer < 13 && aheadDot > 0.5 && Math.abs(toPx * forwardZ - toPz * forwardX) < 3.6;
+
+        if (!blocking) {
+          for (const other of traffic) {
+            if (other === t) continue;
+            const ox = other.x - t.x;
+            const oz = other.z - t.z;
+            const oDist = Math.hypot(ox, oz);
+            if (oDist < 12 && ox * forwardX + oz * forwardZ > 0.8 && Math.abs(ox * forwardZ - oz * forwardX) < 2.6) {
+              blocking = true;
+              break;
+            }
+          }
+        }
 
         const targetSpeed = blocking ? 0 : t.baseSpeed;
-        t.speed += (targetSpeed - t.speed) * Math.min(1, dt * 4.5);
+        t.speed += (targetSpeed - t.speed) * Math.min(1, dt * 4.8);
         t.pos += t.dir * t.speed * dt;
         if (t.pos > 168) t.pos = -168;
         if (t.pos < -168) t.pos = 168;

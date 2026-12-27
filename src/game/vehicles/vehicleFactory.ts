@@ -12,7 +12,16 @@ export interface PoliceRig extends CarRig {
   setSirenLights: (active: boolean, t: number) => void;
 }
 
-type BodyStyle = 'sedan' | 'sport' | 'suv' | 'electric' | 'minivan' | 'police';
+type BodyStyle =
+  | 'sedan'
+  | 'classic'
+  | 'hatchback'
+  | 'sport'
+  | 'suv'
+  | 'electric'
+  | 'minivan'
+  | 'cargo'
+  | 'police';
 
 interface ShapeMeta {
   body: THREE.Shape;
@@ -36,6 +45,79 @@ interface ShapeMeta {
 function createBodyShape(style: BodyStyle): ShapeMeta {
   const body = new THREE.Shape();
   const cabin = new THREE.Shape();
+
+  if (style === 'hatchback') {
+    body.moveTo(-1.82, 0.28);
+    body.quadraticCurveTo(-1.92, 0.54, -1.72, 0.78);
+    body.quadraticCurveTo(-1.38, 0.9, -0.78, 0.94);
+    body.lineTo(1.52, 0.94);
+    body.quadraticCurveTo(1.86, 0.88, 1.88, 0.58);
+    body.lineTo(1.82, 0.28);
+    body.closePath();
+
+    cabin.moveTo(-0.92, 0);
+    cabin.quadraticCurveTo(-0.46, 0.62, 0.08, 0.66);
+    cabin.lineTo(1.36, 0.64);
+    cabin.quadraticCurveTo(1.74, 0.54, 1.8, 0);
+    cabin.closePath();
+
+    return {
+      body, cabin, width: 1.78, cabinWidth: 1.44,
+      wheelZ: [-1.22, 1.18], wheelX: 0.89, wheelR: 0.31,
+      bodyY: 0.62, cabinY: 1.24, cabinZ: 0.22,
+      roofY: 1.56, roofLen: 1.48, rearZ: 1.88, frontZ: -1.89,
+      hoodY: 0.8, beltY: 0.94,
+    };
+  }
+
+  if (style === 'cargo') {
+    // Authentic cab-over light freight truck chassis
+    body.moveTo(-2.5, 0.42);
+    body.quadraticCurveTo(-2.62, 0.72, -2.54, 1.14);
+    body.lineTo(-1.26, 1.18);
+    body.lineTo(2.6, 0.92);
+    body.lineTo(2.62, 0.46);
+    body.closePath();
+
+    cabin.moveTo(-2.36, 0);
+    cabin.quadraticCurveTo(-2.12, 0.82, -1.78, 0.9);
+    cabin.lineTo(-0.84, 0.9);
+    cabin.lineTo(-0.82, 0);
+    cabin.closePath();
+
+    return {
+      body, cabin, width: 2.1, cabinWidth: 1.94,
+      wheelZ: [-1.62, 1.45], wheelX: 1.0, wheelR: 0.42,
+      bodyY: 0.78, cabinY: 1.62, cabinZ: -1.52,
+      roofY: 2.14, roofLen: 1.02, rearZ: 2.66, frontZ: -2.6,
+      hoodY: 1.12, beltY: 1.22,
+    };
+  }
+
+  if (style === 'classic') {
+    body.moveTo(-2.22, 0.3);
+    body.lineTo(-2.28, 0.74);
+    body.lineTo(-1.95, 0.88);
+    body.lineTo(-0.92, 0.96);
+    body.lineTo(1.26, 0.96);
+    body.lineTo(2.18, 0.92);
+    body.lineTo(2.22, 0.3);
+    body.closePath();
+
+    cabin.moveTo(-0.92, 0);
+    cabin.lineTo(-0.46, 0.58);
+    cabin.lineTo(0.88, 0.58);
+    cabin.lineTo(1.3, 0);
+    cabin.closePath();
+
+    return {
+      body, cabin, width: 1.84, cabinWidth: 1.46,
+      wheelZ: [-1.36, 1.32], wheelX: 0.93, wheelR: 0.33,
+      bodyY: 0.63, cabinY: 1.25, cabinZ: 0.14,
+      roofY: 1.56, roofLen: 1.32, rearZ: 2.24, frontZ: -2.28,
+      hoodY: 0.84, beltY: 0.96,
+    };
+  }
 
   if (style === 'suv') {
     body.moveTo(-2.3, 0.44);
@@ -87,12 +169,12 @@ function createBodyShape(style: BodyStyle): ShapeMeta {
   }
 
   if (style === 'sport') {
-    body.moveTo(-2.28, 0.24);
-    body.quadraticCurveTo(-2.38, 0.46, -2.06, 0.66);
-    body.quadraticCurveTo(-1.65, 0.79, -0.82, 0.85);
+    body.moveTo(-2.32, 0.24);
+    body.quadraticCurveTo(-2.42, 0.45, -2.08, 0.65);
+    body.quadraticCurveTo(-1.66, 0.78, -0.82, 0.85);
     body.lineTo(1.16, 0.87);
-    body.quadraticCurveTo(2.18, 0.88, 2.3, 0.62);
-    body.lineTo(2.24, 0.26);
+    body.quadraticCurveTo(2.18, 0.88, 2.34, 0.62);
+    body.lineTo(2.26, 0.25);
     body.closePath();
 
     cabin.moveTo(-1.02, 0);
@@ -101,10 +183,10 @@ function createBodyShape(style: BodyStyle): ShapeMeta {
     cabin.closePath();
 
     return {
-      body, cabin, width: 1.96, cabinWidth: 1.46,
-      wheelZ: [-1.42, 1.34], wheelX: 1.0, wheelR: 0.35,
+      body, cabin, width: 2.02, cabinWidth: 1.48,
+      wheelZ: [-1.44, 1.36], wheelX: 1.03, wheelR: 0.35,
       bodyY: 0.56, cabinY: 1.14, cabinZ: 0.16,
-      roofY: 1.39, roofLen: 1.08, rearZ: 2.3, frontZ: -2.31,
+      roofY: 1.39, roofLen: 1.08, rearZ: 2.34, frontZ: -2.35,
       hoodY: 0.72, beltY: 0.86,
     };
   }
@@ -601,7 +683,7 @@ function buildCoreRig(
     chassis.add(fin);
   }
 
-  // SUV roof rails / Sport sculpted rear wing
+  // Signature model-specific silhouette hardware (SUV rack + rear spare, EV lightbar, cargo freight box, minivan trim)
   if (style === 'suv') {
     for (const side of [-1, 1]) {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.85, 10), chromeMat);
@@ -609,19 +691,100 @@ function buildCoreRig(
       rail.position.set(side * 0.54, meta.roofY + 0.09, 0.42);
       chassis.add(rail);
     }
+    const crossRack = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.035, 0.12), glossBlack);
+    crossRack.position.set(0, meta.roofY + 0.11, 0.1);
+    chassis.add(crossRack);
+    const spareTire = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.2, 20), glossBlack);
+    spareTire.rotation.x = Math.PI / 2;
+    spareTire.position.set(0, 1.08, meta.rearZ + 0.09);
+    chassis.add(spareTire);
+    const spareCap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.22, 16), bodyPaint);
+    spareCap.rotation.x = Math.PI / 2;
+    spareCap.position.set(0, 1.08, meta.rearZ + 0.1);
+    chassis.add(spareCap);
   }
-  if (style === 'sport') {
-    const wing = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 1.56, 4, 10), glossBlack);
-    wing.rotation.z = Math.PI / 2;
-    wing.scale.set(1.0, 1.0, 2.4);
-    wing.position.set(0, meta.bodyY + 0.52, meta.rearZ - 0.12);
-    chassis.add(wing);
-    for (const side of [-1, 1]) {
-      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.26, 0.13), glossBlack);
-      pylon.position.set(side * 0.48, meta.bodyY + 0.39, meta.rearZ - 0.14);
-      chassis.add(pylon);
+  if (style === 'electric') {
+    const evBar = new THREE.Mesh(new THREE.BoxGeometry(meta.width * 0.78, 0.036, 0.06), drlMat);
+    evBar.position.set(0, meta.bodyY + 0.11, meta.frontZ + 0.01);
+    chassis.add(evBar);
+  }
+  if (style === 'cargo') {
+    const freightMat = new THREE.MeshStandardMaterial({color: 0xe2e6ec, roughness: 0.46, metalness: 0.18});
+    const freightBox = new THREE.Mesh(new THREE.BoxGeometry(2.14, 1.82, 3.35), freightMat);
+    freightBox.position.set(0, 1.82, 0.92);
+    freightBox.castShadow = true;
+    freightBox.receiveShadow = true;
+    chassis.add(freightBox);
+    const freightBand = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.14, 3.38), accentMat);
+    freightBand.position.set(0, 1.38, 0.92);
+    chassis.add(freightBand);
+    for (let ry = 1.68; ry <= 2.48; ry += 0.36) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.035, 3.25), new THREE.MeshStandardMaterial({color: 0xcbd2db, roughness: 0.5}));
+      rib.position.set(0, ry, 0.92);
+      chassis.add(rib);
     }
   }
+  if (style === 'minivan') {
+    for (const side of [-1, 1]) {
+      const slideRail = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 1.15), chromeMat);
+      slideRail.position.set(side * (meta.width * 0.515), 1.05, 0.75);
+      chassis.add(slideRail);
+    }
+  }
+  if (style === 'sport') {
+    // Extra inner exhaust tips for quad exhaust look
+    for (const side of [-1, 1]) {
+      const innerPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.2, 14), chromeMat);
+      innerPipe.rotation.x = Math.PI / 2;
+      innerPipe.position.set(side * 0.41, 0.31, meta.rearZ - 0.03);
+      chassis.add(innerPipe);
+    }
+  }
+
+  // ---- Toggleable Visual Tuning Parts (Spoiler Lip / GT Wing / Turbo Intercooler & Scoop) ----
+  const spoilerLipGroup = new THREE.Group();
+  const lipMesh = new THREE.Mesh(new THREE.BoxGeometry(meta.width * 0.78, 0.06, 0.16), glossBlack);
+  lipMesh.position.set(0, meta.beltY + 0.04, meta.rearZ - 0.14);
+  lipMesh.rotation.x = 0.25;
+  spoilerLipGroup.add(lipMesh);
+  chassis.add(spoilerLipGroup);
+
+  const spoilerGtGroup = new THREE.Group();
+  const wing = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, meta.width * 0.82, 4, 10), glossBlack);
+  wing.rotation.z = Math.PI / 2;
+  wing.scale.set(1.0, 1.0, 2.5);
+  wing.position.set(0, meta.bodyY + (style === 'hatchback' ? 0.94 : 0.54), meta.rearZ - 0.14);
+  spoilerGtGroup.add(wing);
+  for (const side of [-1, 1]) {
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.28, 0.14), glossBlack);
+    pylon.position.set(side * (meta.width * 0.25), meta.bodyY + (style === 'hatchback' ? 0.8 : 0.4), meta.rearZ - 0.16);
+    spoilerGtGroup.add(pylon);
+    const endPlate = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.16, 0.28), accentMat);
+    endPlate.position.set(side * (meta.width * 0.42), meta.bodyY + (style === 'hatchback' ? 0.94 : 0.54), meta.rearZ - 0.14);
+    spoilerGtGroup.add(endPlate);
+  }
+  chassis.add(spoilerGtGroup);
+
+  const turboVisualGroup = new THREE.Group();
+  const intercooler = new THREE.Mesh(
+    new THREE.BoxGeometry(0.86, 0.16, 0.05),
+    new THREE.MeshStandardMaterial({color: 0xc2ccd8, metalness: 0.94, roughness: 0.2}),
+  );
+  intercooler.position.set(0, 0.36, meta.frontZ + 0.01);
+  turboVisualGroup.add(intercooler);
+  if (style !== 'cargo' && style !== 'minivan') {
+    const hoodScoop = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.055, 0.48), glossBlack);
+    hoodScoop.position.set(0, meta.hoodY + 0.12, -1.28);
+    turboVisualGroup.add(hoodScoop);
+    const scoopLip = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.028, 0.04), accentMat);
+    scoopLip.position.set(0, meta.hoodY + 0.125, -1.52);
+    turboVisualGroup.add(scoopLip);
+  }
+  chassis.add(turboVisualGroup);
+
+  spoilerLipGroup.visible = style === 'sedan' || style === 'electric';
+  spoilerGtGroup.visible = style === 'sport';
+  turboVisualGroup.visible = style === 'sport';
 
   // 6. Detailed Interior Cockpit + Contoured Seats + Properly Seated Driver (never pokes through roof!)
   const driverHeadY = Math.min(meta.cabinY - 0.04, meta.roofY - 0.26);
@@ -705,18 +868,40 @@ function buildCoreRig(
     chassis.add(headlightSpotRight.target);
   }
 
-  // Nitro flames
-  const flameGeo = new THREE.ConeGeometry(0.088, 0.88, 12);
+  // Nitro flames + turquoise-gold particle sparks trail
+  const flameGeo = new THREE.ConeGeometry(0.088, 0.92, 12);
   flameGeo.rotateX(Math.PI / 2);
   const flameMat = new THREE.MeshBasicMaterial({color: 0x1fc7b6, transparent: true, opacity: 0.92});
   const nitroFlameLeft = new THREE.Mesh(flameGeo, flameMat);
-  nitroFlameLeft.position.set(-0.56, 0.31, meta.rearZ + 0.46);
+  nitroFlameLeft.position.set(-0.56, 0.31, meta.rearZ + 0.48);
   nitroFlameLeft.visible = false;
   chassis.add(nitroFlameLeft);
   const nitroFlameRight = new THREE.Mesh(flameGeo, flameMat);
-  nitroFlameRight.position.set(0.56, 0.31, meta.rearZ + 0.46);
+  nitroFlameRight.position.set(0.56, 0.31, meta.rearZ + 0.48);
   nitroFlameRight.visible = false;
   chassis.add(nitroFlameRight);
+
+  const nitroSparkCount = 28;
+  const nitroSparkPos = new Float32Array(nitroSparkCount * 3);
+  for (let i = 0; i < nitroSparkCount; i++) {
+    nitroSparkPos[i * 3] = (i % 2 === 0 ? -0.56 : 0.56) + (Math.random() - 0.5) * 0.18;
+    nitroSparkPos[i * 3 + 1] = 0.28 + Math.random() * 0.16;
+    nitroSparkPos[i * 3 + 2] = meta.rearZ + 0.5 + Math.random() * 2.2;
+  }
+  const nitroSparkGeo = new THREE.BufferGeometry();
+  nitroSparkGeo.setAttribute('position', new THREE.BufferAttribute(nitroSparkPos, 3));
+  const nitroSparks = new THREE.Points(
+    nitroSparkGeo,
+    new THREE.PointsMaterial({
+      color: 0x62f5e6,
+      size: 0.16,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    }),
+  );
+  nitroSparks.visible = false;
+  chassis.add(nitroSparks);
 
   // Realistic Wheels
   const tireMat = new THREE.MeshStandardMaterial({color: 0x14171d, roughness: 0.86, metalness: 0.06});
@@ -770,10 +955,22 @@ function buildCoreRig(
     setNitro: (active, intensity) => {
       nitroFlameLeft.visible = active;
       nitroFlameRight.visible = active;
+      nitroSparks.visible = active;
       if (active) {
-        const s = 0.75 + Math.random() * 0.45 * intensity;
+        const s = 0.75 + Math.random() * 0.5 * intensity;
         nitroFlameLeft.scale.set(1, 1, s);
         nitroFlameRight.scale.set(1, 1, s);
+        const attr = nitroSparkGeo.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < nitroSparkCount; i++) {
+          let sz = attr.getZ(i) + 0.22 + Math.random() * 0.18;
+          if (sz > meta.rearZ + 2.8) {
+            sz = meta.rearZ + 0.42 + Math.random() * 0.3;
+            attr.setX(i, (i % 2 === 0 ? -0.56 : 0.56) + (Math.random() - 0.5) * 0.2);
+            attr.setY(i, 0.26 + Math.random() * 0.14);
+          }
+          attr.setZ(i, sz);
+        }
+        attr.needsUpdate = true;
       }
     },
     setAppearance: (bodyHex, rimStyle) => {
@@ -800,6 +997,14 @@ function buildCoreRig(
     setDriverVisible: (visible: boolean) => {
       driverGroup.visible = visible;
     },
+    setTuning: ({spoiler, lowered, turbo}) => {
+      const canWing = style !== 'cargo';
+      spoilerLipGroup.visible = canWing && spoiler === 'lip';
+      spoilerGtGroup.visible = canWing && spoiler === 'gt';
+      turboVisualGroup.visible = turbo;
+      const drop = Math.max(0, Math.min(2, lowered)) * 0.055;
+      chassis.position.y = -drop;
+    },
   };
 
   return {rig, shapeMeta: meta};
@@ -811,8 +1016,19 @@ export function buildVehicleBySpec(
   isSoftwareGl: boolean,
   isPlayer = true,
 ): CarRig {
+  const idStyleMap: Record<string, BodyStyle> = {
+    'zarafshon-s4': 'sedan',
+    'qarshi-k2': 'hatchback',
+    'toshkent-v3': 'minivan',
+    'chust-m1': 'classic',
+    'buxoro-ev': 'electric',
+    'chimyon-suv': 'suv',
+    'samarqand-gt': 'sport',
+    'turon-cargo': 'cargo',
+  };
   const style: BodyStyle =
-    spec.category === 'sport'
+    idStyleMap[spec.id] ||
+    (spec.category === 'sport'
       ? 'sport'
       : spec.category === 'suv'
         ? 'suv'
@@ -820,7 +1036,7 @@ export function buildVehicleBySpec(
           ? 'electric'
           : spec.category === 'commercial'
             ? 'minivan'
-            : 'sedan';
+            : 'sedan');
   return buildCoreRig(spec, style, textures, isSoftwareGl, isPlayer).rig;
 }
 

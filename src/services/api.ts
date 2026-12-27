@@ -27,7 +27,7 @@ export async function apiRequest<T>(
   if (authToken) {
     headers.Authorization = `Bearer ${authToken}`;
   }
-  const res = await fetch(path, {...options, headers});
+  const res = await fetch(path, {...options, headers, credentials: 'same-origin'});
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.error || 'Server bilan bog‘lanishda xato yuz berdi.');

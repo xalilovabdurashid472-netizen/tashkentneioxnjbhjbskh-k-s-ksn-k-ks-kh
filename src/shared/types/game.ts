@@ -113,12 +113,16 @@ export interface VehicleSpec {
   };
 }
 
+export type SpoilerStyle = 'none' | 'lip' | 'gt';
+
 export interface OwnedVehicle {
   instanceId: string;
   specId: string;
   color: string;
   accentColor: string;
   rimStyle: 'standard' | 'sport' | 'gold';
+  spoilerStyle?: SpoilerStyle;
+  lowered?: number; // 0 = stock, 1 = sport (-1 step), 2 = stance (-2 step)
   plateNumber: string;
   engineLevel: number; // 0..3
   turboInstalled: boolean;
@@ -280,6 +284,11 @@ export interface RemotePlayer {
   speedKmh: number;
   color: string;
   vehicleName: string;
+  specId?: string;
+  rimStyle?: 'standard' | 'sport' | 'gold';
+  spoilerStyle?: SpoilerStyle;
+  lowered?: number;
+  turboInstalled?: boolean;
   updatedAt: number;
 }
 

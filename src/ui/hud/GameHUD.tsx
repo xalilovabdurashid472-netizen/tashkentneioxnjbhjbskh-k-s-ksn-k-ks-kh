@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   Camera,
   Car,
@@ -101,8 +101,20 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   const WeatherIcon =
     settings.weather === 'rain' ? CloudRain : settings.weather === 'snow' ? Snowflake : CloudSun;
 
+  const [raceElapsed, setRaceElapsed] = useState(0);
+  useEffect(() => {
+    if (!activeRace) {
+      setRaceElapsed(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setRaceElapsed((Date.now() - activeRace.startedAtMs) / 1000);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [activeRace]);
+
   const taskTitle = activeRace
-    ? activeRace.title
+    ? `${activeRace.title} · ${raceElapsed.toFixed(1)}s`
     : activeJob
       ? activeJob.title
       : telemetry.districtLabel;
@@ -136,7 +148,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
           {telemetry.wantedLevel > 0 && (
             <div className="px-3 py-1.5 rounded-[12px] border border-[#FF6B6B]/60 bg-[#1B1222]/90 flex items-center gap-2.5">
-              <ShieldAlert className="w-3.5 h-3.5 text-[#FF6B6B] animate-pulse shrink-0" />
+              <ShieldAlert className="w-3.5 h-3.5 text-[#FF6B6B] shrink-0" />
               <div className="flex flex-col gap-0.5 min-w-[92px]">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-0.5">

@@ -257,7 +257,7 @@ export function buildRegionalMonuments(
 } {
   // 1. Samarqand — Registon triple-pishtoq & ribbed turquoise domes
   const samarqand = new THREE.Group();
-  samarqand.position.set(-64, 0, -56);
+  samarqand.position.set(-68, 0, -62);
   const regPos: Array<[number, number, number]> = [
     [-16, 0, 0],
     [16, 0, 0],
@@ -288,7 +288,7 @@ export function buildRegionalMonuments(
 
   // 2. Buxoro — Kalyan-inspired tapered minaret & arched madrasa
   const buxoro = new THREE.Group();
-  buxoro.position.set(-64, 0, -56);
+  buxoro.position.set(-68, 0, -62);
   const kBase = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.4, 38, 24), stoneWarm);
   kBase.position.y = 19;
   kBase.castShadow = true;
@@ -308,7 +308,7 @@ export function buildRegionalMonuments(
 
   // 3. Xiva / Xorazm — Kalta Minor glazed turquoise cylinder + crenellated wall
   const xiva = new THREE.Group();
-  xiva.position.set(-64, 0, -56);
+  xiva.position.set(-68, 0, -62);
   const kalta = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.8, 22, 28), turquoiseMat);
   kalta.position.y = 11;
   kalta.castShadow = true;
@@ -429,4 +429,288 @@ export function buildStreetFurniture(
   }
 
   return signals;
+}
+
+/**
+ * Chorsu Bazaar inspired ribbed turquoise dome market pavilion with stalls.
+ */
+export function buildChorsuBazaar(
+  x: number,
+  z: number,
+  stoneCream: THREE.Material,
+  turquoiseMat: THREE.Material,
+  goldMat: THREE.Material,
+  woodMat: THREE.Material,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(13.5, 14.2, 5.2, 24), stoneCream);
+  base.position.y = 2.6;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  g.add(base);
+
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(11.4, 12.2, 3.0, 24), turquoiseMat);
+  drum.position.y = 6.7;
+  g.add(drum);
+
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(11.8, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    turquoiseMat,
+  );
+  dome.position.y = 8.0;
+  dome.castShadow = true;
+  g.add(dome);
+
+  const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 3.4, 10), goldMat);
+  finial.position.y = 20.6;
+  g.add(finial);
+
+  // Market stalls with colorful cloth canopies around the dome
+  const canopyPalette = [0x1fc7b6, 0xe9b44c, 0xc94f3d, 0x2f6ec4];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const sx = Math.cos(a) * 15.6;
+    const sz = Math.sin(a) * 15.6;
+    const stall = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.2, 2.4), woodMat);
+    stall.position.set(sx, 1.1, sz);
+    stall.rotation.y = -a + Math.PI / 2;
+    g.add(stall);
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.25, 3.0),
+      new THREE.MeshStandardMaterial({color: canopyPalette[i % canopyPalette.length], roughness: 0.82}),
+    );
+    awning.position.set(sx, 2.9, sz);
+    awning.rotation.y = -a + Math.PI / 2;
+    g.add(awning);
+  }
+  return g;
+}
+
+/**
+ * Uzbek Mosque with courtyard hall, ribbed turquoise dome & twin slender minarets.
+ */
+export function buildMosque(
+  x: number,
+  z: number,
+  stoneCream: THREE.Material,
+  turquoiseMat: THREE.Material,
+  girihMat: THREE.Material,
+  goldMat: THREE.Material,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(18, 9.5, 14), stoneCream);
+  hall.position.y = 4.75;
+  hall.castShadow = true;
+  hall.receiveShadow = true;
+  g.add(hall);
+
+  const band = new THREE.Mesh(new THREE.BoxGeometry(18.5, 1.6, 14.5), girihMat);
+  band.position.y = 8.4;
+  g.add(band);
+
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.7, 3.4, 24), stoneCream);
+  drum.position.y = 11.2;
+  g.add(drum);
+
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(4.8, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.6),
+    turquoiseMat,
+  );
+  dome.position.y = 12.6;
+  dome.castShadow = true;
+  g.add(dome);
+
+  const crescentPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 2.2, 8), goldMat);
+  crescentPole.position.y = 18.2;
+  g.add(crescentPole);
+
+  const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.09, 8, 18, Math.PI * 1.45), goldMat);
+  crescent.position.y = 19.6;
+  crescent.rotation.z = Math.PI * 0.4;
+  g.add(crescent);
+
+  // Twin slender minarets
+  for (const sx of [-11.5, 11.5]) {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.25, 24, 16), stoneCream);
+    shaft.position.set(sx, 12, 4.2);
+    shaft.castShadow = true;
+    g.add(shaft);
+    const tileRing = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.0, 2.2, 16), turquoiseMat);
+    tileRing.position.set(sx, 20.5, 4.2);
+    g.add(tileRing);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1.05, 3.2, 16), goldMat);
+    cap.position.set(sx, 25.4, 4.2);
+    g.add(cap);
+  }
+  return g;
+}
+
+/**
+ * Modern Toshkent Metro entrance pavilion with glowing sign.
+ */
+export function buildMetroStation(
+  x: number,
+  z: number,
+  rotY: number,
+  darkMat: THREE.Material,
+  turquoiseMat: THREE.Material,
+  goldMat: THREE.Material,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(10, 0.5, 6), darkMat);
+  base.position.y = 0.25;
+  g.add(base);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(11, 0.55, 6.8), turquoiseMat);
+  roof.position.y = 4.2;
+  roof.castShadow = true;
+  g.add(roof);
+
+  const glassWallMat = new THREE.MeshPhysicalMaterial({
+    color: 0x164a5e,
+    roughness: 0.12,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.55,
+  });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.7, 0.22), glassWallMat);
+  back.position.set(0, 2.1, -2.8);
+  g.add(back);
+
+  for (const sx of [-4.6, 0, 4.6]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 4.0, 10), goldMat);
+    col.position.set(sx, 2.0, 2.8);
+    g.add(col);
+  }
+
+  const signTex = createShopSignTexture('M · METRO · AMIR TEMUR', '#0D2238', '#1FC7B6');
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.6, 1.35),
+    new THREE.MeshStandardMaterial({
+      map: signTex,
+      emissiveMap: signTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.65,
+      roughness: 0.25,
+    }),
+  );
+  sign.position.set(0, 5.1, 3.2);
+  g.add(sign);
+  return g;
+}
+
+/**
+ * Glass urban bus stop shelter with bench & route header.
+ */
+export function buildBusStop(
+  x: number,
+  z: number,
+  rotY: number,
+  darkMetal: THREE.Material,
+  woodMat: THREE.Material,
+  label: string,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 1.8), darkMetal);
+  roof.position.y = 2.65;
+  roof.castShadow = true;
+  g.add(roof);
+
+  for (const px of [-2.0, 2.0]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.65, 0.1), darkMetal);
+    post.position.set(px, 1.32, -0.75);
+    g.add(post);
+  }
+
+  const glass = new THREE.Mesh(
+    new THREE.BoxGeometry(3.9, 2.0, 0.06),
+    new THREE.MeshPhysicalMaterial({color: 0x3a6a84, transparent: true, opacity: 0.42, roughness: 0.12}),
+  );
+  glass.position.set(0, 1.45, -0.78);
+  g.add(glass);
+
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.48), woodMat);
+  bench.position.set(0, 0.5, -0.35);
+  g.add(bench);
+
+  const signTex = createShopSignTexture(label, '#0B1220', '#E9B44C');
+  const board = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.6, 0.52),
+    new THREE.MeshStandardMaterial({map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.35}),
+  );
+  board.position.set(0, 2.66, 0.92);
+  g.add(board);
+
+  return g;
+}
+
+/**
+ * Elevated two-post billboard with crisp original Uzbek canvas art.
+ */
+export function buildBillboard(
+  x: number,
+  z: number,
+  rotY: number,
+  title: string,
+  subtitle: string,
+  bgHex: string,
+  accentHex: string,
+  darkMetal: THREE.Material,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  for (const px of [-3.4, 3.4]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 8.2, 10), darkMetal);
+    post.position.set(px, 4.1, 0);
+    g.add(post);
+  }
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(10.6, 4.2, 0.38), darkMetal);
+  frame.position.set(0, 9.2, 0);
+  g.add(frame);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 200;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, 512, 200);
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 496, 184);
+  ctx.fillStyle = '#F4F1E8';
+  ctx.font = 'bold 44px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 92);
+  ctx.fillStyle = accentHex;
+  ctx.font = '600 26px sans-serif';
+  ctx.fillText(subtitle, 256, 144);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: tex,
+    emissiveMap: tex,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.45,
+    roughness: 0.32,
+  });
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(10.1, 3.8), faceMat);
+  front.position.set(0, 9.2, 0.22);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(10.1, 3.8), faceMat);
+  back.position.set(0, 9.2, -0.22);
+  back.rotation.y = Math.PI;
+  g.add(front, back);
+  return g;
 }

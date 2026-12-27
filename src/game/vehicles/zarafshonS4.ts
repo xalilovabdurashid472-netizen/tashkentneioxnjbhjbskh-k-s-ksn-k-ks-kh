@@ -37,6 +37,7 @@ export interface CarRig {
   setAppearance: (bodyHex: string, rimStyle: 'standard' | 'sport' | 'gold') => void;
   setDoorOpen?: (open01: number) => void;
   setDriverVisible?: (visible: boolean) => void;
+  setTuning?: (opts: {spoiler: 'none' | 'lip' | 'gt'; lowered: number; turbo: boolean}) => void;
 }
 
 /**

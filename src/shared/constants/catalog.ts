@@ -523,6 +523,8 @@ export const TAXI_LOCATIONS = [
 export const TUNING_PRICES = {
   color: 120_000,
   rims: 280_000,
+  spoiler: 320_000,
+  suspension: 260_000,
   plate: 150_000,
   engineLevel: [0, 450_000, 950_000, 1_850_000],
   turbo: 1_200_000,

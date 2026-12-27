@@ -210,9 +210,69 @@ interface AuthedRequest extends Request {
   user?: StoredUser;
 }
 
-function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
+const SESSION_COOKIE = 'uzdrive_session';
+
+function parseCookies(header: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!header) return out;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+function setSessionCookie(res: Response, token: string): void {
+  const maxAge = 7 * 24 * 3600;
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=None; Partitioned`,
+  );
+}
+
+function clearSessionCookie(res: Response): void {
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`,
+  );
+}
+
+function isSameOrigin(req: Request): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const oHost = new URL(origin).host;
+    const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    return Boolean(reqHost) && oHost === reqHost;
+  } catch {
+    return false;
+  }
+}
+
+function extractRequestToken(req: Request): {token: string; viaCookie: boolean} {
   const hdr = req.headers.authorization || '';
-  const token = hdr.startsWith('Bearer ') ? hdr.slice(7).trim() : '';
+  if (hdr.startsWith('Bearer ')) {
+    const t = hdr.slice(7).trim();
+    if (t) return {token: t, viaCookie: false};
+  }
+  const cookies = parseCookies(req.headers.cookie);
+  const ct = cookies[SESSION_COOKIE] || '';
+  return {token: ct, viaCookie: Boolean(ct)};
+}
+
+function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
+  const {token, viaCookie} = extractRequestToken(req);
+  if (viaCookie && req.method !== 'GET' && req.method !== 'HEAD' && !isSameOrigin(req)) {
+    res.status(403).json({error: 'So‘rov manbasi tekshiruvdan o‘tmadi.'});
+    return;
+  }
   const userId = token ? verifyToken(token) : null;
   const user = userId ? db.users[userId] : undefined;
   if (!user) {
@@ -257,6 +317,8 @@ function makeStarterVehicle(): OwnedVehicle {
     color: '#F2EFE6',
     accentColor: '#1FC7B6',
     rimStyle: 'standard',
+    spoilerStyle: 'lip',
+    lowered: 0,
     plateNumber: `01 A ${Math.floor(100 + Math.random() * 899)} OZ`,
     engineLevel: 0,
     turboInstalled: false,
@@ -381,6 +443,7 @@ async function startServer() {
     saveDb();
 
     const token = signToken(id);
+    setSessionCookie(res, token);
     res.status(201).json({token, user: sanitizeUser(user)});
   });
 
@@ -397,7 +460,13 @@ async function startServer() {
       return;
     }
     const token = signToken(user.id);
+    setSessionCookie(res, token);
     res.json({token, user: sanitizeUser(user)});
+  });
+
+  app.post('/api/auth/logout', (_req, res) => {
+    clearSessionCookie(res);
+    res.json({ok: true});
   });
 
   app.get('/api/me', requireAuth, (req: AuthedRequest, res) => {
@@ -483,6 +552,8 @@ async function startServer() {
       color: spec.bodyColor,
       accentColor: spec.accentColor,
       rimStyle: 'standard',
+      spoilerStyle: spec.category === 'sport' ? 'gt' : spec.category === 'electric' || spec.category === 'daily' ? 'lip' : 'none',
+      lowered: spec.category === 'sport' ? 1 : 0,
       plateNumber: `01 ${String.fromCharCode(65 + Math.floor(Math.random() * 24))} ${Math.floor(100 + Math.random() * 899)} OZ`,
       engineLevel: 0,
       turboInstalled: spec.category === 'sport',
@@ -611,6 +682,32 @@ async function startServer() {
       }
       car.turboInstalled = true;
       label = 'Turbo o‘rnatildi';
+    } else if (action === 'spoiler') {
+      const sp = String(req.body?.spoilerStyle || 'none');
+      if (!['none', 'lip', 'gt'].includes(sp)) {
+        res.status(400).json({error: 'Spoyler turi noto‘g‘ri.'});
+        return;
+      }
+      cost = sp === 'none' ? 0 : TUNING_PRICES.spoiler;
+      if (user.balanceUzs < cost) {
+        res.status(400).json({error: 'Mablag‘ yetarli emas.'});
+        return;
+      }
+      car.spoilerStyle = sp as OwnedVehicle['spoilerStyle'];
+      label = `Spoyler yangilandi (${sp})`;
+    } else if (action === 'suspension') {
+      const lvl = Math.floor(Number(req.body?.lowered));
+      if (![0, 1, 2].includes(lvl)) {
+        res.status(400).json({error: 'Balandlik darajasi noto‘g‘ri.'});
+        return;
+      }
+      cost = lvl === 0 ? 0 : TUNING_PRICES.suspension;
+      if (user.balanceUzs < cost) {
+        res.status(400).json({error: 'Mablag‘ yetarli emas.'});
+        return;
+      }
+      car.lowered = lvl;
+      label = `Avtomobil balandligi sozlandi (${lvl})`;
     } else if (action === 'repair') {
       cost = TUNING_PRICES.repair;
       if (user.balanceUzs < cost) {
@@ -641,9 +738,26 @@ async function startServer() {
     }
 
     user.balanceUzs -= cost;
-    addTx(user, 'expense', -cost, label);
+    if (cost > 0) addTx(user, 'expense', -cost, label);
     saveDb();
     res.json({user: sanitizeUser(user)});
+  });
+
+  // Persist live vehicle fuel & damage periodically so state survives refresh
+  app.post('/api/vehicles/state', requireAuth, rateLimit(30), (req: AuthedRequest, res) => {
+    const user = req.user!;
+    const instanceId = String(req.body?.instanceId || user.activeVehicleId);
+    const car = user.vehicles.find((v) => v.instanceId === instanceId);
+    if (!car) {
+      res.status(404).json({error: 'Avtomobil topilmadi.'});
+      return;
+    }
+    const fuel = Number(req.body?.fuel);
+    const damage = Number(req.body?.damage);
+    if (Number.isFinite(fuel)) car.fuel = Math.max(0, Math.min(100, Math.round(fuel)));
+    if (Number.isFinite(damage)) car.damage = Math.max(0, Math.min(100, Math.round(damage)));
+    saveDb();
+    res.json({ok: true});
   });
 
   // ---- Jobs (Taxi, Courier, Cargo, Bus) ----
@@ -658,12 +772,29 @@ async function startServer() {
     res.json({job});
   });
 
+  app.post('/api/jobs/pickup', requireAuth, (req: AuthedRequest, res) => {
+    const user = req.user!;
+    const jobId = String(req.body?.jobId || '');
+    const job = serverJobs.get(user.id);
+    if (!job || job.id !== jobId) {
+      res.status(400).json({error: 'Faol buyurtma topilmadi.'});
+      return;
+    }
+    job.stage = 'to_dropoff';
+    serverJobs.set(user.id, job);
+    res.json({job});
+  });
+
   app.post('/api/jobs/complete', requireAuth, (req: AuthedRequest, res) => {
     const user = req.user!;
     const jobId = String(req.body?.jobId || '');
     const job = serverJobs.get(user.id);
     if (!job || job.id !== jobId) {
       res.status(400).json({error: 'Faol buyurtma topilmadi.'});
+      return;
+    }
+    if (job.stage !== 'to_dropoff') {
+      res.status(400).json({error: 'Avval yo‘lovchi yoki yukni olib keting.'});
       return;
     }
     const now = Date.now();
@@ -1042,6 +1173,11 @@ async function startServer() {
           speedKmh: 0,
           color: typeof msg.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(msg.color) ? msg.color : '#1FC7B6',
           vehicleName: String(msg.vehicleName || 'Zarafshon S4').slice(0, 24),
+          specId: typeof msg.specId === 'string' && VEHICLE_CATALOG.some((v) => v.id === msg.specId) ? msg.specId : 'zarafshon-s4',
+          rimStyle: ['standard', 'sport', 'gold'].includes(String(msg.rimStyle)) ? (msg.rimStyle as RemotePlayer['rimStyle']) : 'standard',
+          spoilerStyle: ['none', 'lip', 'gt'].includes(String(msg.spoilerStyle)) ? (msg.spoilerStyle as RemotePlayer['spoilerStyle']) : 'none',
+          lowered: [0, 1, 2].includes(Number(msg.lowered)) ? Number(msg.lowered) : 0,
+          turboInstalled: Boolean(msg.turboInstalled),
           updatedAt: Date.now(),
         };
 
@@ -1075,6 +1211,21 @@ async function startServer() {
         if (typeof msg.regionId === 'string') entry.player.regionId = msg.regionId;
         if (typeof msg.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(msg.color)) {
           entry.player.color = msg.color;
+        }
+        if (typeof msg.specId === 'string' && VEHICLE_CATALOG.some((v) => v.id === msg.specId)) {
+          entry.player.specId = msg.specId;
+        }
+        if (['standard', 'sport', 'gold'].includes(String(msg.rimStyle))) {
+          entry.player.rimStyle = msg.rimStyle as RemotePlayer['rimStyle'];
+        }
+        if (['none', 'lip', 'gt'].includes(String(msg.spoilerStyle))) {
+          entry.player.spoilerStyle = msg.spoilerStyle as RemotePlayer['spoilerStyle'];
+        }
+        if ([0, 1, 2].includes(Number(msg.lowered))) {
+          entry.player.lowered = Number(msg.lowered);
+        }
+        if (typeof msg.turboInstalled === 'boolean') {
+          entry.player.turboInstalled = msg.turboInstalled;
         }
         entry.player.updatedAt = Date.now();
         broadcast({type: 'player:moved', player: entry.player}, connId);

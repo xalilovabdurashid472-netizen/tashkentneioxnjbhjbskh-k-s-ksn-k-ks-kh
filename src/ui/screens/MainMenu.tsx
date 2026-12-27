@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, {useState} from 'react';
 import {
   Briefcase,
   Building2,
@@ -12,6 +12,7 @@ import {
   Compass,
   Flag,
   Landmark,
+  LogOut,
   MapPin,
   MessageSquare,
   Settings,
@@ -23,6 +24,8 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react';
+import {apiRequest, setAuthToken} from '../../services/api';
+import {mpClient} from '../../services/multiplayer';
 import {REGIONS_CATALOG} from '../../shared/constants/catalog';
 import {UI_COPY} from '../../shared/constants/design';
 import {useGameStore} from '../../store/useGameStore';
@@ -42,8 +45,23 @@ export const MainMenu: React.FC<MainMenuProps> = ({onStartDrive}) => {
   const activeRegionId = useGameStore((s) => s.activeRegionId);
   const remotePlayers = useGameStore((s) => s.remotePlayers);
   const setScreen = useGameStore((s) => s.setScreen);
+  const setUser = useGameStore((s) => s.setUser);
+  const pushToast = useGameStore((s) => s.pushToast);
   const setActiveOverlay = useGameStore((s) => s.setActiveOverlay);
   const getActiveVehicleSpec = useGameStore((s) => s.getActiveVehicleSpec);
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest('/api/auth/logout', {method: 'POST'});
+    } catch {
+      // clear client state regardless
+    }
+    setAuthToken(null);
+    setUser(null);
+    mpClient.disconnect();
+    pushToast('Hisobdan chiqdingiz.', 'info', 2200);
+    setScreen('auth');
+  };
 
   const copy = UI_COPY[language];
   const activeRegion = REGIONS_CATALOG.find((r) => r.id === activeRegionId)?.name || 'Toshkent shahri';
@@ -55,8 +73,20 @@ export const MainMenu: React.FC<MainMenuProps> = ({onStartDrive}) => {
   const menuItemClass =
     'w-full flex items-center justify-between gap-3 h-9 px-3 rounded-[10px] text-[13px] font-medium text-[#F4F1E8] hover:bg-[rgba(244,241,232,0.08)] uz-transition-btn uz-focus-ring cursor-pointer text-left';
 
+  const reducedMotion = useGameStore((s) => s.settings.reducedMotion);
+  const [parallax, setParallax] = useState({x: 0, y: 0});
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reducedMotion) return;
+    const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 10;
+    const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 8;
+    setParallax({x: nx, y: ny});
+  };
+
   return (
-    <div className="fixed inset-0 z-30 pointer-events-none flex flex-col justify-between">
+    <div
+      className="fixed inset-0 z-30 pointer-events-none flex flex-col justify-between"
+      onMouseMove={handleMouseMove}>
       <div
         className="fixed inset-y-0 left-0 w-full max-w-[460px] pointer-events-none"
         style={{
@@ -94,7 +124,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({onStartDrive}) => {
 
       {/* Left-aligned main menu (all buttons wired to real systems!) */}
       <div className="relative z-10 flex-1 flex items-center uz-safe-area overflow-y-auto">
-        <div className="pointer-events-auto w-full max-w-[330px] flex flex-col gap-4">
+        <div
+          className="pointer-events-auto w-full max-w-[330px] flex flex-col gap-4 transition-transform duration-150 ease-out"
+          style={
+            reducedMotion
+              ? undefined
+              : {transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0)`}
+          }>
           <Button
             variant="primary"
             size="lg"
@@ -224,6 +260,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({onStartDrive}) => {
                   <span>{copy.settings}</span>
                 </span>
               </button>
+              {user && (
+                <button type="button" className={menuItemClass} onClick={handleLogout}>
+                  <span className="flex items-center gap-2.5">
+                    <LogOut className="w-4 h-4 text-[#FF6B6B]" />
+                    <span className="text-[#FF8A8A]">Chiqish</span>
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </div>
