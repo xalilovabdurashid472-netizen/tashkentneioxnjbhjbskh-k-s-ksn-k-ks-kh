@@ -99,8 +99,8 @@ export function buildUzbekCourtyardHouse(
     g.add(col);
   }
 
-  // Recessed glowing windows with warm stone sills
-  for (const wx of [-3.0, 0, 3.0]) {
+  // Recessed glowing windows with warm stone sills + central wooden entrance door
+  for (const wx of [-3.0, 3.0]) {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.65, 0.14), woodMat);
     frame.position.set(wx, 2.55, 1.82);
     g.add(frame);
@@ -111,6 +111,15 @@ export function buildUzbekCourtyardHouse(
     sill.position.set(wx, 1.72, 1.88);
     g.add(sill);
   }
+  const frontDoorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.4, 0.16), woodMat);
+  frontDoorFrame.position.set(0, 1.65, 1.82);
+  g.add(frontDoorFrame);
+  const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.15, 0.14), new THREE.MeshStandardMaterial({color: 0x4b2e19, roughness: 0.72}));
+  frontDoor.position.set(0, 1.55, 1.89);
+  g.add(frontDoor);
+  const doorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), goldMat);
+  doorKnob.position.set(0.38, 1.48, 1.99);
+  g.add(doorKnob);
 
   // Warm porch lantern
   const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), lanternMat);
@@ -129,17 +138,15 @@ export function buildUzbekCourtyardHouse(
   sideR.position.set(6.0, 1.1, 0.6);
   g.add(wallL, wallR, sideL, sideR);
 
-  // Carved double wooden Darvoza gate with arch pediment
+  // Carved double wooden Darvoza gate with clean torus arch pediment (no pie-slice wedge!)
   const gate = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.75, 0.22), woodMat);
   gate.position.set(0, 1.38, 6.2);
   g.add(gate);
   const gateArch = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.05, 2.05, 0.48, 16, 1, false, 0, Math.PI),
+    new THREE.TorusGeometry(2.0, 0.2, 10, 24, Math.PI),
     goldMat,
   );
-  gateArch.rotation.z = Math.PI / 2;
-  gateArch.rotation.y = Math.PI / 2;
-  gateArch.position.set(0, 2.75, 6.2);
+  gateArch.position.set(0, 2.72, 6.2);
   g.add(gateArch);
 
   return g;

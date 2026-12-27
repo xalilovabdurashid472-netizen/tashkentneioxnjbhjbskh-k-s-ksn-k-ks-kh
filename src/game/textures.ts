@@ -58,30 +58,30 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     return t;
   };
 
-  // 1. Asphalt albedo & roughness
+  // 1. Asphalt albedo & roughness (rich dark tarmac, realistic speckle)
   const [asphC, asphCtx] = makeCanvas(512, 512);
-  asphCtx.fillStyle = '#252932';
+  asphCtx.fillStyle = '#1b1f27';
   asphCtx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 18000; i++) {
+  for (let i = 0; i < 22000; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
-    const v = 28 + Math.floor(Math.random() * 26);
-    asphCtx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+    const v = 22 + Math.floor(Math.random() * 24);
+    asphCtx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
     asphCtx.fillRect(x, y, 2, 2);
   }
-  // subtle tire wear bands
-  asphCtx.fillStyle = 'rgba(18, 20, 26, 0.25)';
-  asphCtx.fillRect(108, 0, 44, 512);
-  asphCtx.fillRect(360, 0, 44, 512);
+  // Subtle dark wheel wear tracks
+  asphCtx.fillStyle = 'rgba(10, 12, 16, 0.32)';
+  asphCtx.fillRect(96, 0, 48, 512);
+  asphCtx.fillRect(368, 0, 48, 512);
   const asphalt = track(finalizeColorTex(asphC, aniso, 1, 1));
   asphalt.wrapS = THREE.RepeatWrapping;
   asphalt.wrapT = THREE.RepeatWrapping;
 
   const [asphRC, asphRCtx] = makeCanvas(256, 256);
-  asphRCtx.fillStyle = '#b8b8b8';
+  asphRCtx.fillStyle = '#cacaca';
   asphRCtx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 4000; i++) {
-    const v = 155 + Math.floor(Math.random() * 80);
+    const v = 170 + Math.floor(Math.random() * 68);
     asphRCtx.fillStyle = `rgb(${v},${v},${v})`;
     asphRCtx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
   }
@@ -90,29 +90,29 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   asphaltRoughness.wrapT = THREE.RepeatWrapping;
   asphaltRoughness.anisotropy = aniso;
 
-  // 2. Sidewalk paving stones
+  // 2. Sidewalk paving stones (natural warm-neutral stone, not glaring white)
   const [swC, swCtx] = makeCanvas(256, 256);
-  swCtx.fillStyle = '#9aa0a8';
+  swCtx.fillStyle = '#6c727a';
   swCtx.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 32) {
     for (let x = 0; x < 256; x += 32) {
-      const shade = 148 + Math.floor(Math.random() * 24);
-      swCtx.fillStyle = `rgb(${shade + 4},${shade + 1},${shade - 6})`;
+      const shade = 114 + Math.floor(Math.random() * 22);
+      swCtx.fillStyle = `rgb(${shade + 4},${shade + 2},${shade - 4})`;
       swCtx.fillRect(x + 2, y + 2, 28, 28);
     }
   }
-  const sidewalk = track(finalizeColorTex(swC, aniso, 2, 2));
+  const sidewalk = track(finalizeColorTex(swC, aniso, 48, 48));
 
-  // 3. Grass park ground
+  // 3. Grass park ground (lush natural olive-emerald tone)
   const [grC, grCtx] = makeCanvas(256, 256);
-  grCtx.fillStyle = '#3f5f3c';
+  grCtx.fillStyle = '#2d4b29';
   grCtx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 7000; i++) {
-    const g = 78 + Math.floor(Math.random() * 44);
-    grCtx.fillStyle = `rgb(${Math.floor(g * 0.62)},${g},${Math.floor(g * 0.52)})`;
+  for (let i = 0; i < 9000; i++) {
+    const g = 60 + Math.floor(Math.random() * 38);
+    grCtx.fillStyle = `rgb(${Math.floor(g * 0.58)},${g},${Math.floor(g * 0.44)})`;
     grCtx.fillRect(Math.random() * 256, Math.random() * 256, 2, 3);
   }
-  const grass = track(finalizeColorTex(grC, aniso, 8, 8));
+  const grass = track(finalizeColorTex(grC, aniso, 72, 72));
 
   // 4. Modern glass office facade + emissive windows
   const [bmC, bmCtx] = makeCanvas(512, 512);
@@ -285,29 +285,19 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   dcCtx.fillText('DRIVE', 232, 88);
   const dashCluster = track(finalizeColorTex(dcC, aniso));
 
-  // 11. Soft radial contact shadow under car
+  // 11. Soft radial elliptical contact shadow under car
   const [csC, csCtx] = makeCanvas(256, 512);
-  const csGrad = csCtx.createRadialGradient(128, 256, 28, 128, 256, 220);
-  csGrad.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
-  csGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.42)');
-  csGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  csCtx.fillStyle = csGrad;
-  csCtx.save();
-  csCtx.scale(1, 0.5);
-  csCtx.fillRect(0, 0, 256, 1024);
-  csCtx.restore();
-  // Clean centered elliptical shadow
   csCtx.clearRect(0, 0, 256, 512);
   csCtx.save();
   csCtx.translate(128, 256);
-  csCtx.scale(1, 1.9);
-  const rg = csCtx.createRadialGradient(0, 0, 22, 0, 0, 118);
-  rg.addColorStop(0, 'rgba(4, 8, 14, 0.76)');
-  rg.addColorStop(0.65, 'rgba(4, 8, 14, 0.35)');
-  rg.addColorStop(1, 'rgba(4, 8, 14, 0)');
+  csCtx.scale(1, 2.0);
+  const rg = csCtx.createRadialGradient(0, 0, 18, 0, 0, 114);
+  rg.addColorStop(0, 'rgba(6, 10, 16, 0.62)');
+  rg.addColorStop(0.55, 'rgba(6, 10, 16, 0.28)');
+  rg.addColorStop(1, 'rgba(6, 10, 16, 0)');
   csCtx.fillStyle = rg;
   csCtx.beginPath();
-  csCtx.arc(0, 0, 118, 0, Math.PI * 2);
+  csCtx.arc(0, 0, 114, 0, Math.PI * 2);
   csCtx.fill();
   csCtx.restore();
   const contactShadow = track(new THREE.CanvasTexture(csC));

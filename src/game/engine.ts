@@ -16,7 +16,7 @@ import {apiRequest} from '../services/api';
 import {mpClient} from '../services/multiplayer';
 import {useGameStore} from '../store/useGameStore';
 import {ProceduralAudioEngine} from './audio';
-import {updateGameCamera, type FreeOrbitState} from './cameras';
+import {avoidBuildingOverlap, updateGameCamera, type FreeOrbitState} from './cameras';
 import {createInitialVehicleState, stepVehiclePhysics} from './physics';
 import {buildCharacterRig, type CharacterRig} from './characters/characterRig';
 import {createProceduralTextures} from './textures';
@@ -235,14 +235,14 @@ export class OzbekistonDriveEngine {
 
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.84;
     this.renderer.setSize(
       this.container.clientWidth || window.innerWidth,
       this.container.clientHeight || window.innerHeight,
     );
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.container.appendChild(this.renderer.domElement);
 
     this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
@@ -251,37 +251,40 @@ export class OzbekistonDriveEngine {
     });
 
     this.scene = new THREE.Scene();
-    this.fog = new THREE.Fog(0x1f2b42, 120, 440);
+    this.fog = new THREE.Fog(0x9ab8d6, 95, 365);
     this.scene.fog = this.fog;
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.34;
     pmrem.dispose();
 
     this.camera = new THREE.PerspectiveCamera(
-      56,
+      54,
       (this.container.clientWidth || window.innerWidth) /
         Math.max(1, this.container.clientHeight || window.innerHeight),
       0.15,
       900,
     );
 
-    this.hemiLight = new THREE.HemisphereLight(0x88b4e6, 0x3b352c, 0.85);
+    this.hemiLight = new THREE.HemisphereLight(0x76aee6, 0x2f2b22, 0.44);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xffdfb0, 2.1);
+    this.sunLight = new THREE.DirectionalLight(0xffe8c0, 1.72);
     this.sunLight.position.set(70, 56, 48);
     this.sunLight.castShadow = !this.isSoftwareGl;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    const shadowRes = this.isSoftwareGl ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.set(shadowRes, shadowRes);
+    this.sunLight.shadow.radius = 2.6;
     this.sunLight.shadow.camera.near = 10;
     this.sunLight.shadow.camera.far = 260;
-    const sd = 78;
+    const sd = 82;
     this.sunLight.shadow.camera.left = -sd;
     this.sunLight.shadow.camera.right = sd;
     this.sunLight.shadow.camera.top = sd;
     this.sunLight.shadow.camera.bottom = -sd;
-    this.sunLight.shadow.bias = -0.0005;
-    this.sunLight.shadow.normalBias = 0.04;
+    this.sunLight.shadow.bias = -0.00035;
+    this.sunLight.shadow.normalBias = 0.03;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
@@ -576,64 +579,65 @@ export class OzbekistonDriveEngine {
       {bg: number; horizon: number; fog: number; sun: number; sunInt: number; sunPos: [number, number, number]; hemiSky: number; hemiGround: number; hemiInt: number; lamps: number; windows: number}
     > = {
       morning: {
-        bg: isCloudy ? 0x6c7c92 : 0x5c8fc7,
-        horizon: isCloudy ? 0x8ea0b5 : 0xf2c89e,
-        fog: isCloudy ? 0x7c8ea4 : 0xd0d4dc,
-        sun: 0xffd5a0,
-        sunInt: isCloudy ? 1.1 : 2.35,
+        bg: isCloudy ? 0x52657d : 0x3b6ca8,
+        horizon: isCloudy ? 0x7e92a8 : 0xe4aa7a,
+        fog: isCloudy ? 0x728499 : 0xbfa896,
+        sun: 0xffd096,
+        sunInt: isCloudy ? 0.85 : 1.5,
         sunPos: [95, 36, 40],
-        hemiSky: 0xbad6f5,
-        hemiGround: 0x5c4c3a,
-        hemiInt: 0.92,
-        lamps: 0.25,
-        windows: 0.12,
-      },
-      day: {
-        bg: isCloudy ? 0x6e7d92 : region.skyColorDay,
-        horizon: isCloudy ? 0x9aa6b8 : 0xd4e6f5,
-        fog: isCloudy ? 0x8b98ac : 0xbcd4ea,
-        sun: 0xfff5e0,
-        sunInt: isCloudy ? 1.3 : 2.65,
-        sunPos: [60, 105, 52],
-        hemiSky: 0x9ac6f5,
-        hemiGround: 0x5a5244,
-        hemiInt: 0.96,
-        lamps: 0.05,
+        hemiSky: 0x8bb6e2,
+        hemiGround: 0x3b3026,
+        hemiInt: 0.4,
+        lamps: 0.15,
         windows: 0.05,
       },
+      day: {
+        bg: isCloudy ? 0x546880 : 0x2862a8,
+        horizon: isCloudy ? 0x8292a6 : 0xa0c2e0,
+        fog: isCloudy ? 0x78889c : 0x9ab8d6,
+        sun: 0xffe8c0,
+        sunInt: isCloudy ? 0.98 : 1.72,
+        sunPos: [62, 92, 48],
+        hemiSky: 0x76aee6,
+        hemiGround: 0x2f2b22,
+        hemiInt: 0.44,
+        lamps: 0.0,
+        windows: 0.0,
+      },
       evening: {
-        bg: isCloudy ? 0x263147 : 0x1c2c4d,
-        horizon: isCloudy ? 0x4b566c : 0xe89460,
-        fog: isCloudy ? 0x3b465c : region.fogColorEvening,
-        sun: 0xffb26b,
-        sunInt: isCloudy ? 0.85 : 1.9,
+        bg: isCloudy ? 0x202a3f : 0x162442,
+        horizon: isCloudy ? 0x434e64 : 0xd47d4e,
+        fog: isCloudy ? 0x333f54 : region.fogColorEvening,
+        sun: 0xffa860,
+        sunInt: isCloudy ? 0.65 : 1.28,
         sunPos: [-90, 26, -32],
-        hemiSky: 0x5878ad,
-        hemiGround: 0x2e2a36,
-        hemiInt: 0.74,
-        lamps: 1.95,
-        windows: 1.0,
+        hemiSky: 0x4c6b9c,
+        hemiGround: 0x221f2a,
+        hemiInt: 0.36,
+        lamps: 1.85,
+        windows: 0.9,
       },
       night: {
-        bg: 0x090f1d,
-        horizon: 0x182742,
-        fog: 0x0f192d,
-        sun: 0x7ca2d6,
-        sunInt: 0.58,
+        bg: 0x070d19,
+        horizon: 0x15223b,
+        fog: 0x0c1526,
+        sun: 0x6f95c9,
+        sunInt: 0.44,
         sunPos: [-45, 72, -55],
-        hemiSky: 0x243b61,
-        hemiGround: 0x101824,
-        hemiInt: 0.55,
-        lamps: 2.7,
-        windows: 1.4,
+        hemiSky: 0x1f3457,
+        hemiGround: 0x0c121c,
+        hemiInt: 0.3,
+        lamps: 2.35,
+        windows: 1.25,
       },
     };
 
     const p = presets[time];
     this.scene.background = new THREE.Color(p.bg);
-    this.fog.color.setHex(weather === 'fog' ? 0x8d9aad : p.fog);
-    this.fog.near = weather === 'fog' ? 28 : weather === 'rain' || weather === 'snow' ? 54 : isCloudy ? 82 : 125;
-    this.fog.far = weather === 'fog' ? 145 : weather === 'rain' || weather === 'snow' ? 245 : 460;
+    this.scene.environmentIntensity = time === 'night' ? 0.2 : time === 'evening' ? 0.28 : 0.34;
+    this.fog.color.setHex(weather === 'fog' ? 0x7b8899 : p.fog);
+    this.fog.near = weather === 'fog' ? 28 : weather === 'rain' || weather === 'snow' ? 52 : isCloudy ? 76 : 95;
+    this.fog.far = weather === 'fog' ? 140 : weather === 'rain' || weather === 'snow' ? 225 : 365;
 
     this.sunLight.color.setHex(p.sun);
     this.sunLight.intensity = p.sunInt;
@@ -644,10 +648,10 @@ export class OzbekistonDriveEngine {
 
     this.district.skyDome.setPalette(
       p.bg,
-      weather === 'fog' ? 0x9aa6b5 : p.horizon,
+      weather === 'fog' ? 0x8996a6 : p.horizon,
       p.sun,
       p.sunPos,
-      weather === 'clear' ? 0.28 : weather === 'fog' ? 0.08 : 0.48,
+      weather === 'clear' ? 0.26 : weather === 'fog' ? 0.08 : 0.45,
     );
     this.district.setRegionArchitecture(regionId);
 
@@ -1039,9 +1043,12 @@ export class OzbekistonDriveEngine {
     }
 
     if (this.isOnFoot && screen === 'playing') {
-      const targetPos = new THREE.Vector3(this.charX, 2.35, this.charZ + 5.2);
+      const fx = -Math.sin(this.charHeading);
+      const fz = -Math.cos(this.charHeading);
+      const targetPos = new THREE.Vector3(this.charX - fx * 4.8, 2.55, this.charZ - fz * 4.8);
+      avoidBuildingOverlap(this.charX, this.charZ, targetPos, this.district.colliders, 0.75);
       this.camera.position.lerp(targetPos, Math.min(1, dt * 6));
-      this.camera.lookAt(this.charX, 1.25, this.charZ);
+      this.camera.lookAt(this.charX + fx * 2.5, 1.28, this.charZ + fz * 2.5);
     } else {
       updateGameCamera(
         this.camera,
@@ -1052,6 +1059,7 @@ export class OzbekistonDriveEngine {
         dt,
         this.freeOrbit,
         settings.reducedMotion,
+        this.district.colliders,
       );
     }
 

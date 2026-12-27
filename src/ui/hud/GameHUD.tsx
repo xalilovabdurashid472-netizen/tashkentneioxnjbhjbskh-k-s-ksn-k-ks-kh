@@ -15,7 +15,6 @@ import {
   Moon,
   Power,
   RotateCcw,
-  Settings,
   ShieldAlert,
   Smartphone,
   Snowflake,
@@ -23,10 +22,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
-  Volume2,
-  VolumeX,
   Wallet,
-  Wrench,
 } from 'lucide-react';
 import {
   CAMERA_LABELS,
@@ -139,55 +135,50 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           </div>
 
           {telemetry.wantedLevel > 0 && (
-            <div className="max-w-[300px] px-3.5 py-2.5 rounded-[14px] border border-[#FF6B6B]/60 bg-[#1B1222]/92 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#FF8A8A]">
-                  <ShieldAlert className="w-4 h-4 text-[#FF6B6B] animate-pulse" />
-                  <span>YPX qidiruvi</span>
+            <div className="px-3 py-1.5 rounded-[12px] border border-[#FF6B6B]/60 bg-[#1B1222]/90 flex items-center gap-2.5">
+              <ShieldAlert className="w-3.5 h-3.5 text-[#FF6B6B] animate-pulse shrink-0" />
+              <div className="flex flex-col gap-0.5 min-w-[92px]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3].map((s) => (
+                      <Star
+                        key={s}
+                        className={`w-3 h-3 ${
+                          s <= telemetry.wantedLevel
+                            ? 'text-[#E9B44C] fill-[#E9B44C]'
+                            : 'text-[#4B5870]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[10px] text-[#F4F1E8]/85 uz-tabular">
+                    {telemetry.policeDistanceM < 500 ? `${telemetry.policeDistanceM} m` : '—'}
+                  </span>
                 </div>
-                <div className="flex items-center gap-0.5">
-                  {[1, 2, 3].map((s) => (
-                    <Star
-                      key={s}
-                      className={`w-3.5 h-3.5 ${
-                        s <= telemetry.wantedLevel
-                          ? 'text-[#E9B44C] fill-[#E9B44C]'
-                          : 'text-[#4B5870]'
-                      }`}
+                {(telemetry.policeArrestProgress > 0.05 || telemetry.policeEscapeProgress > 0.05) && (
+                  <div className="h-1 rounded-full bg-[#2B1F2E] overflow-hidden">
+                    <div
+                      className={`h-full ${telemetry.policeArrestProgress > 0.05 ? 'bg-[#FF6B6B]' : 'bg-[#4CD98A]'}`}
+                      style={{
+                        width: `${Math.round(
+                          Math.max(telemetry.policeArrestProgress, telemetry.policeEscapeProgress) * 100,
+                        )}%`,
+                      }}
                     />
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
-              <div className="text-[11px] text-[#F4F1E8]/85 uz-tabular">
-                Yaqin patrul: {telemetry.policeDistanceM < 500 ? `${telemetry.policeDistanceM} m` : 'Uzoqda'}
-              </div>
-              {telemetry.policeArrestProgress > 0.05 && (
-                <div className="h-1.5 rounded-full bg-[#2B1F2E] overflow-hidden">
-                  <div
-                    className="h-full bg-[#FF6B6B]"
-                    style={{width: `${Math.round(telemetry.policeArrestProgress * 100)}%`}}
-                  />
-                </div>
-              )}
-              {telemetry.policeEscapeProgress > 0.05 && (
-                <div className="h-1.5 rounded-full bg-[#182633] overflow-hidden">
-                  <div
-                    className="h-full bg-[#4CD98A]"
-                    style={{width: `${Math.round(telemetry.policeEscapeProgress * 100)}%`}}
-                  />
-                </div>
-              )}
               <button
                 type="button"
                 onClick={onStopForPolice}
-                className="mt-0.5 h-7 px-2.5 rounded-[8px] bg-[#E9B44C]/18 border border-[#E9B44C]/55 text-[11px] font-semibold text-[#E9B44C] hover:bg-[#E9B44C]/28 cursor-pointer">
-                To‘xtash (chegirmali jarima)
+                className="h-6 px-2 rounded-[7px] bg-[#E9B44C]/18 border border-[#E9B44C]/55 text-[10px] font-semibold text-[#E9B44C] hover:bg-[#E9B44C]/28 cursor-pointer whitespace-nowrap">
+                To‘xtash
               </button>
             </div>
           )}
         </div>
 
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
+        <div className="pointer-events-auto flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => setActiveOverlay('bank')}
@@ -198,21 +189,25 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={cycleTime}
-            className="h-10 px-3 rounded-[12px] uz-surface-hud text-[12px] font-semibold text-[#F4F1E8] flex items-center gap-1.5 hover:bg-[#1E2E4A] uz-transition-btn cursor-pointer whitespace-nowrap">
-            <TimeIcon className="w-4 h-4 text-[#E9B44C]" aria-hidden="true" />
-            <span className="hidden sm:inline">{TIME_LABELS[settings.language][settings.timeOfDay]}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={cycleWeather}
-            className="h-10 px-3 rounded-[12px] uz-surface-hud text-[12px] font-semibold text-[#F4F1E8] flex items-center gap-1.5 hover:bg-[#1E2E4A] uz-transition-btn cursor-pointer whitespace-nowrap">
-            <WeatherIcon className="w-4 h-4 text-[#1FC7B6]" aria-hidden="true" />
-            <span className="hidden sm:inline">{WEATHER_LABELS[settings.language][settings.weather]}</span>
-          </button>
+          <div className="h-10 rounded-[12px] uz-surface-hud flex items-center overflow-hidden">
+            <button
+              type="button"
+              onClick={cycleTime}
+              title={TIME_LABELS[settings.language][settings.timeOfDay]}
+              className="h-full px-2.5 text-[12px] font-semibold text-[#F4F1E8] flex items-center gap-1.5 hover:bg-[#1E2E4A] uz-transition-btn cursor-pointer whitespace-nowrap">
+              <TimeIcon className="w-4 h-4 text-[#E9B44C]" aria-hidden="true" />
+              <span className="hidden sm:inline">{TIME_LABELS[settings.language][settings.timeOfDay]}</span>
+            </button>
+            <div className="w-px h-5 bg-[rgba(244,241,232,0.14)]" />
+            <button
+              type="button"
+              onClick={cycleWeather}
+              title={WEATHER_LABELS[settings.language][settings.weather]}
+              className="h-full px-2.5 text-[12px] font-semibold text-[#F4F1E8] flex items-center gap-1.5 hover:bg-[#1E2E4A] uz-transition-btn cursor-pointer whitespace-nowrap">
+              <WeatherIcon className="w-4 h-4 text-[#1FC7B6]" aria-hidden="true" />
+              <span className="hidden sm:inline">{WEATHER_LABELS[settings.language][settings.weather]}</span>
+            </button>
+          </div>
 
           <IconButton
             size="sm"
@@ -220,31 +215,6 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             onClick={() => setActiveOverlay('phone')}
             className="h-10 w-10">
             <Smartphone className="w-4 h-4 text-[#1FC7B6]" />
-          </IconButton>
-
-          <IconButton
-            size="sm"
-            label="Garaj"
-            onClick={() => setActiveOverlay('garage')}
-            className="h-10 w-10">
-            <Wrench className="w-4 h-4" />
-          </IconButton>
-
-          <IconButton
-            size="sm"
-            label={settings.audioMuted ? copy.soundOff : copy.soundOn}
-            active={!settings.audioMuted}
-            onClick={() => updateSettings({audioMuted: !settings.audioMuted})}
-            className="h-10 w-10">
-            {settings.audioMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </IconButton>
-
-          <IconButton
-            size="sm"
-            label={copy.settings}
-            onClick={() => setActiveOverlay('settings')}
-            className="h-10 w-10">
-            <Settings className="w-4 h-4" />
           </IconButton>
 
           <IconButton

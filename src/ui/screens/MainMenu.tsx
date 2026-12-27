@@ -18,6 +18,8 @@ import {
   ShieldCheck,
   ShoppingBag,
   User,
+  Volume2,
+  VolumeX,
   Wallet,
   Wrench,
 } from 'lucide-react';
@@ -32,6 +34,8 @@ interface MainMenuProps {
 
 export const MainMenu: React.FC<MainMenuProps> = ({onStartDrive}) => {
   const language = useGameStore((s) => s.settings.language);
+  const audioMuted = useGameStore((s) => s.settings.audioMuted);
+  const updateSettings = useGameStore((s) => s.updateSettings);
   const balanceUzs = useGameStore((s) => s.balanceUzs);
   const hasStartedDrive = useGameStore((s) => s.hasStartedDrive);
   const user = useGameStore((s) => s.user);
@@ -199,6 +203,19 @@ export const MainMenu: React.FC<MainMenuProps> = ({onStartDrive}) => {
                 <span className="flex items-center gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-[#E9B44C]" />
                   <span>Admin panel</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={menuItemClass}
+                onClick={() => updateSettings({audioMuted: !audioMuted})}>
+                <span className="flex items-center gap-2.5">
+                  {audioMuted ? (
+                    <VolumeX className="w-4 h-4 text-[#9AA8BD]" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-[#1FC7B6]" />
+                  )}
+                  <span>{audioMuted ? copy.soundOff : copy.soundOn}</span>
                 </span>
               </button>
               <button type="button" className={menuItemClass} onClick={() => setActiveOverlay('settings')}>
