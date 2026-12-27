@@ -1,0 +1,6 @@
+{
+  "name": "O‘zbekiston Drive",
+  "description": "Zamonaviy Ipak yo‘li uslubidagi 3D ochiq dunyo haydash simulyatori — Toshkent markazi tumani, realistik avtomobil fizikasi va ko‘p kamerali boshqaruv.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
